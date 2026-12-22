@@ -193,6 +193,7 @@ async function init() {
 }
 
 /* create image stream */
+/* CREATE CIRCULAR IMAGE STREAM */
 function createImageStream(imageSrc) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -203,10 +204,58 @@ function createImageStream(imageSrc) {
   canvas.width = 640;
   canvas.height = 480;
 
+  const drawFrame = () => {
+    // Black background
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (!img.complete || img.naturalWidth === 0) return;
+
+    // Match the local placeholder's 40% dimensions
+    const avatarWidth = 256;
+    const avatarHeight = 192;
+
+    const x = (canvas.width - avatarWidth) / 2;
+    const y = (canvas.height - avatarHeight) / 2;
+
+    // Crop image to fill the avatar area, like object-fit: cover
+    const scale = Math.max(
+      avatarWidth / img.naturalWidth,
+      avatarHeight / img.naturalHeight
+    );
+
+    const sourceWidth = avatarWidth / scale;
+    const sourceHeight = avatarHeight / scale;
+
+    const sourceX = (img.naturalWidth - sourceWidth) / 2;
+    const sourceY = (img.naturalHeight - sourceHeight) / 2;
+
+    // Clip image into an oval matching the local placeholder
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(
+      canvas.width / 2,
+      canvas.height / 2,
+      avatarWidth / 2,
+      avatarHeight / 2,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.clip();
+
+    ctx.drawImage(
+      img,
+      sourceX, sourceY, sourceWidth, sourceHeight,
+      x, y, avatarWidth, avatarHeight
+    );
+
+    ctx.restore();
+  };
+
   img.onload = () => {
-    setInterval(() => {
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    }, 100);
+    drawFrame();
+    setInterval(drawFrame, 100);
   };
 
   return canvas.captureStream(10);
